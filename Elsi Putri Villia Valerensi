@@ -1,0 +1,431 @@
+# Aplikasi Aktuaria dengan Dashboard, Perhitungan, dan Laporan
+
+import tkinter as tk
+from tkinter import ttk, filedialog, messagebox
+import math
+from datetime import datetime
+
+# =====================================
+# WINDOW
+# =====================================
+
+root = tk.Tk()
+root.title("Aplikasi Perhitungan Aktuaria")
+root.geometry("900x700")
+
+hasil_perhitungan = {}
+
+# =====================================
+# NOTEBOOK / TAB
+# =====================================
+
+notebook = ttk.Notebook(root)
+notebook.pack(fill="both", expand=True)
+
+# =====================================
+# TAB 1 - DASHBOARD
+# =====================================
+
+frame1 = ttk.Frame(notebook)
+notebook.add(frame1, text="Dashboard")
+
+judul = tk.Label(
+    frame1,
+    text="ASURANSI",
+    font=("Arial", 18, "bold")
+)
+judul.pack(pady=20)
+
+# =====================================
+# FORM INPUT
+# =====================================
+
+form_frame = tk.Frame(frame1)
+form_frame.pack(pady=10)
+
+# Nama
+
+tk.Label(form_frame, text="Nama", font=("Arial", 11)).grid(row=0, column=0, sticky="w", padx=10, pady=5)
+entry_nama = tk.Entry(form_frame, width=35)
+entry_nama.grid(row=0, column=1, pady=5)
+
+# Umur
+
+tk.Label(form_frame, text="Umur", font=("Arial", 11)).grid(row=1, column=0, sticky="w", padx=10, pady=5)
+entry_umur = tk.Entry(form_frame, width=35)
+entry_umur.grid(row=1, column=1, pady=5)
+
+# Masa Asuransi
+
+tk.Label(form_frame, text="Masa Asuransi", font=("Arial", 11)).grid(row=2, column=0, sticky="w", padx=10, pady=5)
+entry_masa = tk.Entry(form_frame, width=35)
+entry_masa.grid(row=2, column=1, pady=5)
+
+# Umur Tanggungan
+
+tk.Label(form_frame, text="Umur Tanggungan", font=("Arial", 11)).grid(row=3, column=0, sticky="w", padx=10, pady=5)
+entry_tanggungan = tk.Entry(form_frame, width=35)
+entry_tanggungan.grid(row=3, column=1, pady=5)
+
+# Jenis Asuransi
+
+tk.Label(form_frame, text="Jenis Asuransi", font=("Arial", 11)).grid(row=4, column=0, sticky="w", padx=10, pady=5)
+
+combo_jenis = ttk.Combobox(
+    form_frame,
+    values=[
+        "Endowment",
+        "Term Insurance",
+        "Whole Life"
+    ],
+    width=32
+)
+
+combo_jenis.grid(row=4, column=1, pady=5)
+combo_jenis.current(0)
+
+# Uang Pertanggungan
+
+tk.Label(form_frame, text="Uang Pertanggungan", font=("Arial", 11)).grid(row=5, column=0, sticky="w", padx=10, pady=5)
+entry_uang = tk.Entry(form_frame, width=35)
+entry_uang.grid(row=5, column=1, pady=5)
+
+# =====================================
+# TAB 2 - PERHITUNGAN
+# =====================================
+
+frame2 = ttk.Frame(notebook)
+notebook.add(frame2, text="Perhitungan Aktuaria")
+
+judul2 = tk.Label(
+    frame2,
+    text="HASIL PERHITUNGAN AKTUARIA",
+    font=("Arial", 16, "bold")
+)
+judul2.pack(pady=15)
+
+text_hasil = tk.Text(frame2, width=90, height=28, font=("Consolas", 11))
+text_hasil.pack(padx=20, pady=10)
+
+# =====================================
+# TAB 3 - LAPORAN
+# =====================================
+
+frame3 = ttk.Frame(notebook)
+notebook.add(frame3, text="Laporan")
+
+judul3 = tk.Label(
+    frame3,
+    text="LAPORAN HASIL AKTUARIA",
+    font=("Arial", 16, "bold")
+)
+judul3.pack(pady=15)
+
+text_laporan = tk.Text(frame3, width=90, height=28, font=("Consolas", 11))
+text_laporan.pack(padx=20, pady=10)
+
+# =====================================
+# FUNGSI px
+# =====================================
+
+def px(qx_table, x, t):
+
+    prob = 1
+
+    for j in range(t):
+        prob *= (1 - qx_table[x + j])
+
+    return prob
+
+# =====================================
+# FUNGSI HITUNG
+# =====================================
+
+def hitung_asuransi():
+
+    try:
+
+        nama = entry_nama.get()
+        umur = int(entry_umur.get())
+        umur_tanggungan = int(entry_tanggungan.get())
+        masa = int(entry_masa.get())
+        uang_pertanggungan = float(entry_uang.get())
+        jenis = combo_jenis.get()
+
+        i = 0.07
+        n = masa
+        x = umur
+
+        v = 1 / (1 + i)
+
+        qx_table = [0.0005 + k/10000 for k in range(200)]
+
+        # =====================================
+        # ENDOWMENT
+        # =====================================
+
+        endowment = 0
+
+        for k in range(n):
+
+            survival = px(qx_table, x, k)
+            q = qx_table[x + k]
+
+            endowment += (
+                (v ** (k + 1))
+                * survival
+                * q
+            )
+
+        pure_endowment = (
+            (v ** n)
+            * px(qx_table, x, n)
+        )
+
+        endowment = uang_pertanggungan * (
+            endowment + pure_endowment
+        )
+
+        # =====================================
+        # TERM INSURANCE
+        # =====================================
+
+        term = 0
+
+        for k in range(n):
+
+            survival = px(qx_table, x, k)
+            q = qx_table[x + k]
+
+            term += (
+                (v ** (k + 1))
+                * survival
+                * q
+            )
+
+        term *= uang_pertanggungan
+
+        # =====================================
+        # WHOLE LIFE
+        # =====================================
+
+        whole_life = 0
+
+        max_age = 110
+
+        for k in range(max_age - x):
+
+            survival = px(qx_table, x, k)
+            q = qx_table[x + k]
+
+            whole_life += (
+                (v ** (k + 1))
+                * survival
+                * q
+            )
+
+        whole_life *= uang_pertanggungan
+
+        # =====================================
+        # CONTINUOUS MODEL
+        # =====================================
+
+        delta = math.log(1 + i)
+
+        continuous = (
+            (i / delta)
+            * whole_life
+        )
+
+        # =====================================
+        # EPV
+        # =====================================
+
+        epv = (
+            endowment
+            + term
+            + whole_life
+        ) / 3
+
+        # =====================================
+        # PREMI
+        # =====================================
+
+        premi_term = term / n
+        premi_whole = whole_life / n
+
+        hasil_perhitungan.update({
+
+            "Nama": nama,
+            "Umur": umur,
+            "Jenis": jenis,
+            "Umur Tanggungan": umur_tanggungan,
+            "Masa": masa,
+            "UP": uang_pertanggungan,
+            "Endowment": endowment,
+            "Term": term,
+            "Whole Life": whole_life,
+            "Continuous": continuous,
+            "EPV": epv,
+            "Premi Term": premi_term,
+            "Premi Whole": premi_whole
+
+        })
+
+        # =====================================
+        # TAMPILKAN DI TAB 2
+        # =====================================
+
+        text_hasil.delete("1.0", tk.END)
+
+        hasil_text = f"""
+==============================
+HASIL PERHITUNGAN AKTUARIA
+==============================
+
+Nama                  : {nama}
+Umur                  : {umur}
+Jenis Asuransi        : {jenis}
+Umur Tanggungan       : {umur_tanggungan}
+Masa Asuransi         : {masa} Tahun
+Uang Pertanggungan    : Rp {uang_pertanggungan:,.2f}
+
+====================================
+HASIL PERHITUNGAN
+====================================
+
+Endowment             : Rp {endowment:,.2f}
+
+Term Insurance        : Rp {term:,.2f}
+
+Whole Life            : Rp {whole_life:,.2f}
+
+Continuous Model      : Rp {continuous:,.2f}
+
+Expected Present Value: Rp {epv:,.2f}
+
+Premi Term            : Rp {premi_term:,.2f}
+
+Premi Whole Life      : Rp {premi_whole:,.2f}
+"""
+
+        text_hasil.insert(tk.END, hasil_text)
+
+        # =====================================
+        # LAPORAN TAB 3
+        # =====================================
+
+        tanggal = datetime.now().strftime("%d-%m-%Y %H:%M:%S")
+
+        laporan = f"""
+LAPORAN HASIL PERHITUNGAN AKTUARIA
+
+Tanggal : {tanggal}
+
+Nama Peserta          : {nama}
+Umur                  : {umur}
+Jenis Asuransi        : {jenis}
+Umur Tanggungan       : {umur_tanggungan}
+Masa Asuransi         : {masa} Tahun
+Uang Pertanggungan    : Rp {uang_pertanggungan:,.2f}
+
+====================================
+RINGKASAN HASIL
+====================================
+
+1. Endowment
+   Rp {endowment:,.2f}
+
+2. Term Insurance
+   Rp {term:,.2f}
+
+3. Whole Life
+   Rp {whole_life:,.2f}
+
+4. Continuous Model
+   Rp {continuous:,.2f}
+
+5. Expected Present Value
+   Rp {epv:,.2f}
+
+6. Premi Term
+   Rp {premi_term:,.2f}
+
+7. Premi Whole Life
+   Rp {premi_whole:,.2f}
+"""
+
+        text_laporan.delete("1.0", tk.END)
+        text_laporan.insert(tk.END, laporan)
+
+        messagebox.showinfo(
+            "Sukses",
+            "Perhitungan berhasil dilakukan"
+        )
+
+    except Exception as e:
+
+        messagebox.showerror(
+            "Error",
+            f"Terjadi Kesalahan:\n{e}"
+        )
+
+# =====================================
+# SIMPAN LAPORAN
+# =====================================
+
+def simpan_laporan():
+
+    isi = text_laporan.get("1.0", tk.END)
+
+    file = filedialog.asksaveasfilename(
+        defaultextension=".txt",
+        filetypes=[
+            ("Text File", "*.txt"),
+            ("All Files", "*.*")
+        ]
+    )
+
+    if file:
+
+        with open(file, "w", encoding="utf-8") as f:
+            f.write(isi)
+
+        messagebox.showinfo(
+            "Berhasil",
+            "Laporan berhasil disimpan"
+        )
+
+# =====================================
+# BUTTON
+# =====================================
+
+btn_frame = tk.Frame(frame1)
+btn_frame.pack(pady=20)
+
+btn_hitung = tk.Button(
+    btn_frame,
+    text="Hitung Aktuaria",
+    font=("Arial", 11, "bold"),
+    bg="lightblue",
+    command=hitung_asuransi,
+    width=18
+)
+btn_hitung.grid(row=0, column=0, padx=10)
+
+btn_simpan = tk.Button(
+    btn_frame,
+    text="Simpan Laporan",
+    font=("Arial", 11, "bold"),
+    bg="lightgreen",
+    command=simpan_laporan,
+    width=18
+)
+btn_simpan.grid(row=0, column=1, padx=10)
+
+# =====================================
+# RUN PROGRAM
+# =====================================
+
+root.mainloop()
+
